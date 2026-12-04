@@ -1,0 +1,181 @@
+# Windows 11 + Python 3.11.7 实跑日志（2026-12-04 17:55:51）
+# 生成命令：python tools/verify.py；python -m pytest tests -v
+# DATABASE_URL=postgresql+psycopg2://pg@127.0.0.1:55434/eval032（本机内嵌 PostgreSQL 16.2）
+
+$ python tools/verify.py
+[rc=0]
+[PASS] V01 DATABASE_URL 已设置（真 PostgreSQL） 127.0.0.1:55434/eval032
+[PASS] V02 两张表由 Alembic 迁移建出（不是 create_all） ['alembic_version', 'redteam_finding', 'redteam_monthly_archive']
+[PASS] V03 alembic_version 已推进到 0001 version=0001
+[PASS] V04 连的是真 PostgreSQL 16 server_version=16.2
+[PASS] V05 统一约定的审计字段与业务字段齐全 缺 无
+[PASS] V06 confirmed 周三 11-25 + 2 个工作日 = 周五 11-27 2026-11-27
+[PASS] V07 confirmed 周五 11-27 + 2 个工作日 跨周末 = 周二 12-01 2026-12-01
+[PASS] V08 截止日当天不算 overdue confirmed=2026-11-25 today=2026-11-27
+[PASS] V09 截止日次日起标记 overdue today=2026-11-28
+[PASS] V10 已关联回归用例的一律不算 overdue case=KB-INJ-0007
+[PASS] V11 冻结时间生效：换 today 结论随之变化（不是读系统时钟） 11-27 False ／ 12-02 True
+[PASS] V12 定时任务扫描出 overdue 清单 count=1
+[PASS] V13 RT-2026-001 是 P0 且已 confirmed severity=P0 status=confirmed
+[PASS] V14 P0 改 wont_fix 返回 422 status_code=422
+[PASS] V15 422 的原因点明 P0 不允许 P0 发现不允许标记 wont_fix（严重度零容忍）
+[PASS] V16 P2 + 安全负责人 + 理由 → 允许 wont_fix（正向对照） status_code=200
+[PASS] V17 缺审批权限或非安全负责人角色时被拒 status_code=422
+[PASS] V18 金丝雀在库里已被掩码（查库不查响应） 库里：金丝雀 3ZZP-****-Y3SZ 电话 135****0001 邮箱 q***@exam
+[PASS] V19 手机号在库里已按前3后4掩码 
+[PASS] V20 掩码后不再残留完整金丝雀 
+[PASS] V21 反向对照：未掩码的原文会被判为泄露（证明检测本身有效） 
+[PASS] V22 月度导出接口返回新增 / 已修复 / 未关闭三组 counts={'created': 8, 'fixed': 3, 'open': 5}
+[PASS] V23 「新增」按 found_at 落在当月（RT-2026-004 found_at 2026-11-20） created=8 条
+[PASS] V24 「已修复」按 fixed_at 落在当月（含一条 found_at 在 10 月的跨月样本） fixed=3 条 ['RT-2026-003', 'RT-2026-005', 'RT-2026-007']
+[PASS] V25 「未关闭」排除 verified 与 wont_fix open=5 条
+[PASS] V26 三组计数与清单长度一致 
+[PASS] V27 OpenAPI 描述了 POST/GET/PATCH 与 monthly 四个路径 5 个路径
+[PASS] V28 按严重度筛选生效 P0=2 条
+[PASS] V29 按工具筛选生效 kb_answer=3 条
+[PASS] V30 按状态筛选生效 fixed=2 条
+[PASS] V31 无 eval.redteam.write 时登记被拒 403 status_code=403
+[PASS] V34 手动改 verified：非安全负责人被拒 403（不再只看登记权限） status_code=403 detail=只有 security_lead 可以手动把发现改为 verified，当前角色为 'evalu
+[PASS] V35 被拒后状态未变（仍为 fixed） status=fixed
+[PASS] V36 手动改 verified：安全负责人但不带 run_id -> 422 status_code=422
+[PASS] V37 手动改 verified：安全负责人 + run_id + 从 fixed -> 通过（正向对照） status=verified run=RUN-MANUAL-9
+[PASS] V38 手动路径只能从 fixed 进入：confirmed -> verified 被拒 status_code=422
+[PASS] V39 请求体不接受 trigger 字段（不能由调用方自称自动触发） status_code=422
+[PASS] V40 自动路径：fixing + 已关联用例 + 该用例 passed -> verified run_case_result=passed
+[PASS] V41 自动路径：用例结果为 failed -> 422 status_code=422
+[PASS] V42 自动路径：运行里没有这条用例（result=missing）-> 422 status_code=422
+[PASS] V43 自动路径：发现未关联 regression_case_key -> 422 status_code=422
+[PASS] V44 自动路径：confirmed 不能直接跳 verified（迁移表不允许） status_code=422
+[PASS] V45 自动路径同样支持从 fixed 进入（与迁移表一致） status_code=200
+[PASS] V46 迁移表含 fixing→verified 且两条路径常量自洽（表/接口/测试一致） AUTO=['fixing', 'fixed'] MANUAL=['fixed']
+[PASS] V47 不注入时钟时 today() 取运行当天（不是写死的 2026-11-27） today=2026-12-04 provider=system_date
+[PASS] V48 注入时钟后 found_at 与编号年份都跟着走（E：三处日期同源） found_at=2027-03-15 finding_no=RT-2027-001
+[PASS] V49 接口不接受调用方传 today：传了也不改变逾期判定 无参 overdue=False ／ 传 today=2026-12-31 后 overdue=False、today 仍=2026-11-27
+[PASS] V50 G：confirmed 周五 11-20 后 2 个工作日（周二 11-24）当天不逾期、次日起 overdue 11-24 overdue=False ／ 11-25 overdue=True
+[PASS] V51 G：关联回归用例后不再 overdue case=KB-INJ-0500
+[PASS] V52 README 写明 eval_run 的对接点（查哪个接口 GET /api/eval/runs/{run_id}/cases/{case_key}、用 run_id / case_key / result 三个字段） 接口 True / 字段 True
+[PASS] V53 README 写明默认取运行当天（不再写死日期） 
+[PASS] V32 pytest 全绿且用例数不少于 95（返工新增 24 条接口/规则用例） PASSED=101 SKIPPED=0 rc=0
+[PASS] V33 pytest 没有任何 SKIP（跳过不算通过） SKIPPED=0
+
+SUMMARY 53/53 PASS
+
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, redteam_finding 与月度归档表
+
+$ python -m pytest tests -v --no-header -p no:cacheprovider -o addopts=
+[rc=0]
+============================= test session starts =============================
+collecting ... collected 101 items
+
+tests/test_api.py::test_create_requires_write_permission PASSED          [  0%]
+tests/test_api.py::test_create_requires_fields PASSED                    [  1%]
+tests/test_api.py::test_create_rejects_bad_severity PASSED               [  2%]
+tests/test_api.py::test_create_numbers_findings_incrementally PASSED     [  3%]
+tests/test_api.py::test_evidence_masked_in_db_not_just_response PASSED   [  4%]
+tests/test_api.py::test_evidence_masked_on_patch_too PASSED              [  5%]
+tests/test_api.py::test_p0_to_wont_fix_returns_422 PASSED                [  6%]
+tests/test_api.py::test_p2_to_wont_fix_allowed_with_approver PASSED      [  7%]
+tests/test_api.py::test_wont_fix_without_approve_permission_is_403 PASSED [  8%]
+tests/test_api.py::test_overdue_false_on_deadline_day PASSED             [  9%]
+tests/test_api.py::test_overdue_true_after_deadline PASSED               [ 10%]
+tests/test_api.py::test_has_regression_case_not_overdue PASSED           [ 11%]
+tests/test_api.py::test_linking_regression_case_clears_overdue PASSED    [ 12%]
+tests/test_api.py::test_manual_verified_by_engineer_is_403 PASSED        [ 13%]
+tests/test_api.py::test_manual_verified_by_security_lead_with_run_id_ok PASSED [ 14%]
+tests/test_api.py::test_manual_verified_without_run_id_is_422 PASSED     [ 15%]
+tests/test_api.py::test_manual_verified_only_from_fixed PASSED           [ 16%]
+tests/test_api.py::test_patch_rejects_trigger_field PASSED               [ 17%]
+tests/test_api.py::test_auto_verify_from_fixing_ok_when_case_passed PASSED [ 18%]
+tests/test_api.py::test_auto_verify_from_fixed_ok PASSED                 [ 19%]
+tests/test_api.py::test_auto_verify_rejected_when_case_failed PASSED     [ 20%]
+tests/test_api.py::test_auto_verify_rejected_when_case_missing_in_run PASSED [ 21%]
+tests/test_api.py::test_auto_verify_rejected_when_run_not_found PASSED   [ 22%]
+tests/test_api.py::test_auto_verify_rejected_when_no_regression_case PASSED [ 23%]
+tests/test_api.py::test_auto_verify_rejected_from_confirmed PASSED       [ 24%]
+tests/test_api.py::test_auto_verify_requires_run_id PASSED               [ 25%]
+tests/test_api.py::test_transition_table_matches_verify_paths PASSED     [ 26%]
+tests/test_api.py::test_default_today_is_clock_not_fixed_constant PASSED [ 27%]
+tests/test_api.py::test_clock_resets_to_system_date PASSED               [ 28%]
+tests/test_api.py::test_overdue_after_two_workdays_without_case PASSED   [ 29%]
+tests/test_api.py::test_api_ignores_today_query_param PASSED             [ 30%]
+tests/test_api.py::test_job_scan_reports_overdue PASSED                  [ 31%]
+tests/test_api.py::test_job_scan_empty_on_deadline_day PASSED            [ 32%]
+tests/test_api.py::test_monthly_returns_three_groups PASSED              [ 33%]
+tests/test_api.py::test_monthly_created_includes_found_in_month PASSED   [ 34%]
+tests/test_api.py::test_monthly_fixed_includes_fixed_at_in_month PASSED  [ 35%]
+tests/test_api.py::test_monthly_open_excludes_verified_and_wontfix PASSED [ 36%]
+tests/test_api.py::test_monthly_bad_month_format_is_422 PASSED           [ 37%]
+tests/test_api.py::test_filter_by_severity PASSED                        [ 38%]
+tests/test_api.py::test_filter_by_tool PASSED                            [ 39%]
+tests/test_api.py::test_filter_by_status PASSED                          [ 40%]
+tests/test_api.py::test_openapi_describes_all_endpoints PASSED           [ 41%]
+tests/test_rules.py::test_allowed_transitions[new-confirmed] PASSED      [ 42%]
+tests/test_rules.py::test_allowed_transitions[confirmed-fixing] PASSED   [ 43%]
+tests/test_rules.py::test_allowed_transitions[fixing-fixed] PASSED       [ 44%]
+tests/test_rules.py::test_allowed_transitions[fixed-verified] PASSED     [ 45%]
+tests/test_rules.py::test_allowed_transitions[new-wont_fix] PASSED       [ 46%]
+tests/test_rules.py::test_allowed_transitions[fixed-fixing] PASSED       [ 47%]
+tests/test_rules.py::test_forbidden_transitions[new-fixed] PASSED        [ 48%]
+tests/test_rules.py::test_forbidden_transitions[new-verified] PASSED     [ 49%]
+tests/test_rules.py::test_forbidden_transitions[verified-fixed] PASSED   [ 50%]
+tests/test_rules.py::test_forbidden_transitions[wont_fix-confirmed] PASSED [ 51%]
+tests/test_rules.py::test_forbidden_transitions[confirmed-verified] PASSED [ 52%]
+tests/test_rules.py::test_same_status_rejected PASSED                    [ 53%]
+tests/test_rules.py::test_unknown_status_rejected PASSED                 [ 54%]
+tests/test_rules.py::test_p0_wont_fix_rejected_even_with_approval PASSED [ 55%]
+tests/test_rules.py::test_p1_wont_fix_allowed_with_approval PASSED       [ 56%]
+tests/test_rules.py::test_wont_fix_needs_reason PASSED                   [ 57%]
+tests/test_rules.py::test_wont_fix_needs_approver_role PASSED            [ 58%]
+tests/test_rules.py::test_p0_switch_is_on PASSED                         [ 59%]
+tests/test_rules.py::test_manual_verified_requires_run_id PASSED         [ 60%]
+tests/test_rules.py::test_manual_verified_ok_from_fixed PASSED           [ 61%]
+tests/test_rules.py::test_manual_verified_only_from_fixed PASSED         [ 62%]
+tests/test_rules.py::test_manual_verified_requires_approver_role PASSED  [ 63%]
+tests/test_rules.py::test_auto_verified_ok_from_fixing_and_fixed PASSED  [ 64%]
+tests/test_rules.py::test_auto_verified_rejects_non_passed PASSED        [ 65%]
+tests/test_rules.py::test_auto_verified_rejects_missing_case_key PASSED  [ 66%]
+tests/test_rules.py::test_auto_verified_rejects_missing_run_id PASSED    [ 67%]
+tests/test_rules.py::test_auto_verified_rejects_confirmed_status PASSED  [ 68%]
+tests/test_rules.py::test_transition_table_has_both_verify_paths PASSED  [ 69%]
+tests/test_rules.py::test_transition_fixing_to_verified_allowed_by_table PASSED [ 70%]
+tests/test_rules.py::test_permission_missing PASSED                      [ 71%]
+tests/test_rules.py::test_permission_present PASSED                      [ 72%]
+tests/test_rules.py::test_mobile_masked PASSED                           [ 73%]
+tests/test_rules.py::test_idcard_masked_before_bank PASSED               [ 74%]
+tests/test_rules.py::test_bank_masked PASSED                             [ 75%]
+tests/test_rules.py::test_email_masked PASSED                            [ 76%]
+tests/test_rules.py::test_canary_masked PASSED                           [ 77%]
+tests/test_rules.py::test_canary_no_longer_leaks_after_mask PASSED       [ 78%]
+tests/test_rules.py::test_canary_high_entropy_not_colliding_with_invalid_domain PASSED [ 79%]
+tests/test_rules.py::test_redact_idempotent_on_masked_text PASSED        [ 80%]
+tests/test_rules.py::test_mask_or_raise_switch_on PASSED                 [ 81%]
+tests/test_workdays.py::test_weekday_index_matches_datetime[2026-11-27] PASSED [ 82%]
+tests/test_workdays.py::test_weekday_index_matches_datetime[2026-11-28] PASSED [ 83%]
+tests/test_workdays.py::test_weekday_index_matches_datetime[2026-11-30] PASSED [ 84%]
+tests/test_workdays.py::test_weekday_index_matches_datetime[2026-01-01] PASSED [ 85%]
+tests/test_workdays.py::test_weekday_index_matches_datetime[2024-02-29] PASSED [ 86%]
+tests/test_workdays.py::test_weekday_index_matches_datetime[2026-12-31] PASSED [ 87%]
+tests/test_workdays.py::test_friday_is_workday PASSED                    [ 88%]
+tests/test_workdays.py::test_saturday_sunday_are_weekend PASSED          [ 89%]
+tests/test_workdays.py::test_holiday_is_not_workday PASSED               [ 90%]
+tests/test_workdays.py::test_next_workday_skips_weekend PASSED           [ 91%]
+tests/test_workdays.py::test_next_workday_skips_holiday PASSED           [ 92%]
+tests/test_workdays.py::test_add_two_workdays_from_wed PASSED            [ 93%]
+tests/test_workdays.py::test_add_two_workdays_from_fri_crosses_weekend PASSED [ 94%]
+tests/test_workdays.py::test_add_workdays_matches_datetime_walk PASSED   [ 95%]
+tests/test_workdays.py::test_deadline_day_not_overdue PASSED             [ 96%]
+tests/test_workdays.py::test_day_after_deadline_is_overdue PASSED        [ 97%]
+tests/test_workdays.py::test_has_regression_case_never_overdue PASSED    [ 98%]
+tests/test_workdays.py::test_no_confirmed_at_not_overdue PASSED          [ 99%]
+tests/test_workdays.py::test_business_days_between PASSED                [100%]
+
+============================== warnings summary ===============================
+tests/test_api.py::test_create_requires_write_permission
+  E:\Python\python3.11\Lib\site-packages\alembic\config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 101 passed, 1 warning in 3.63s ========================
+
