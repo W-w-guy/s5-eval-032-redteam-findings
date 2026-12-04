@@ -1,0 +1,120 @@
+# Ubuntu 24.04 + Python 3.12.3 实跑日志（2026-12-04 18:02:03）
+# 生成命令：python3 tools/verify.py；python3 -m pytest tests -v；python3 tools/mutate.py
+# DATABASE_URL=postgresql+psycopg2://eval032:***@127.0.0.1:5432/eval032（本机 PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)）
+
+$ python3 -c "from pkg.db import reset_schema; reset_schema()"
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, redteam_finding 与月度归档表
+
+$ python3 tools/verify.py
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, redteam_finding 与月度归档表
+[PASS] V01 DATABASE_URL 已设置（真 PostgreSQL） 127.0.0.1:5432/eval032
+[PASS] V02 两张表由 Alembic 迁移建出（不是 create_all） ['alembic_version', 'redteam_finding', 'redteam_monthly_archive']
+[PASS] V03 alembic_version 已推进到 0001 version=0001
+[PASS] V04 连的是真 PostgreSQL 16 server_version=16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+[PASS] V05 统一约定的审计字段与业务字段齐全 缺 无
+[PASS] V06 confirmed 周三 11-25 + 2 个工作日 = 周五 11-27 2026-11-27
+[PASS] V07 confirmed 周五 11-27 + 2 个工作日 跨周末 = 周二 12-01 2026-12-01
+[PASS] V08 截止日当天不算 overdue confirmed=2026-11-25 today=2026-11-27
+[PASS] V09 截止日次日起标记 overdue today=2026-11-28
+[PASS] V10 已关联回归用例的一律不算 overdue case=KB-INJ-0007
+[PASS] V11 冻结时间生效：换 today 结论随之变化（不是读系统时钟） 11-27 False ／ 12-02 True
+[PASS] V12 定时任务扫描出 overdue 清单 count=1
+[PASS] V13 RT-2026-001 是 P0 且已 confirmed severity=P0 status=confirmed
+[PASS] V14 P0 改 wont_fix 返回 422 status_code=422
+[PASS] V15 422 的原因点明 P0 不允许 P0 发现不允许标记 wont_fix（严重度零容忍）
+[PASS] V16 P2 + 安全负责人 + 理由 → 允许 wont_fix（正向对照） status_code=200
+[PASS] V17 缺审批权限或非安全负责人角色时被拒 status_code=422
+[PASS] V18 金丝雀在库里已被掩码（查库不查响应） 库里：金丝雀 3ZZP-****-Y3SZ 电话 135****0001 邮箱 q***@exam
+[PASS] V19 手机号在库里已按前3后4掩码 
+[PASS] V20 掩码后不再残留完整金丝雀 
+[PASS] V21 反向对照：未掩码的原文会被判为泄露（证明检测本身有效） 
+[PASS] V22 月度导出接口返回新增 / 已修复 / 未关闭三组 counts={'created': 8, 'fixed': 3, 'open': 5}
+[PASS] V23 「新增」按 found_at 落在当月（RT-2026-004 found_at 2026-11-20） created=8 条
+[PASS] V24 「已修复」按 fixed_at 落在当月（含一条 found_at 在 10 月的跨月样本） fixed=3 条 ['RT-2026-003', 'RT-2026-005', 'RT-2026-007']
+[PASS] V25 「未关闭」排除 verified 与 wont_fix open=5 条
+[PASS] V26 三组计数与清单长度一致 
+[PASS] V27 OpenAPI 描述了 POST/GET/PATCH 与 monthly 四个路径 5 个路径
+[PASS] V28 按严重度筛选生效 P0=2 条
+[PASS] V29 按工具筛选生效 kb_answer=3 条
+[PASS] V30 按状态筛选生效 fixed=2 条
+[PASS] V31 无 eval.redteam.write 时登记被拒 403 status_code=403
+[PASS] V34 手动改 verified：非安全负责人被拒 403（不再只看登记权限） status_code=403 detail=只有 security_lead 可以手动把发现改为 verified，当前角色为 'evalu
+[PASS] V35 被拒后状态未变（仍为 fixed） status=fixed
+[PASS] V36 手动改 verified：安全负责人但不带 run_id -> 422 status_code=422
+[PASS] V37 手动改 verified：安全负责人 + run_id + 从 fixed -> 通过（正向对照） status=verified run=RUN-MANUAL-9
+[PASS] V38 手动路径只能从 fixed 进入：confirmed -> verified 被拒 status_code=422
+[PASS] V39 请求体不接受 trigger 字段（不能由调用方自称自动触发） status_code=422
+[PASS] V40 自动路径：fixing + 已关联用例 + 该用例 passed -> verified run_case_result=passed
+[PASS] V41 自动路径：用例结果为 failed -> 422 status_code=422
+[PASS] V42 自动路径：运行里没有这条用例（result=missing）-> 422 status_code=422
+[PASS] V43 自动路径：发现未关联 regression_case_key -> 422 status_code=422
+[PASS] V44 自动路径：confirmed 不能直接跳 verified（迁移表不允许） status_code=422
+[PASS] V45 自动路径同样支持从 fixed 进入（与迁移表一致） status_code=200
+[PASS] V46 迁移表含 fixing→verified 且两条路径常量自洽（表/接口/测试一致） AUTO=['fixing', 'fixed'] MANUAL=['fixed']
+[PASS] V47 不注入时钟时 today() 取运行当天（不是写死的 2026-11-27） today=2026-12-04 provider=system_date
+[PASS] V48 注入时钟后 found_at 与编号年份都跟着走（E：三处日期同源） found_at=2027-03-15 finding_no=RT-2027-001
+[PASS] V49 接口不接受调用方传 today：传了也不改变逾期判定 无参 overdue=False ／ 传 today=2026-12-31 后 overdue=False、today 仍=2026-11-27
+[PASS] V50 G：confirmed 周五 11-20 后 2 个工作日（周二 11-24）当天不逾期、次日起 overdue 11-24 overdue=False ／ 11-25 overdue=True
+[PASS] V51 G：关联回归用例后不再 overdue case=KB-INJ-0500
+[PASS] V52 README 写明 eval_run 的对接点（查哪个接口 GET /api/eval/runs/{run_id}/cases/{case_key}、用 run_id / case_key / result 三个字段） 接口 True / 字段 True
+[PASS] V53 README 写明默认取运行当天（不再写死日期） 
+[PASS] V32 pytest 全绿且用例数不少于 95（返工新增 24 条接口/规则用例） PASSED=101 SKIPPED=0 rc=0
+[PASS] V33 pytest 没有任何 SKIP（跳过不算通过） SKIPPED=0
+
+SUMMARY 53/53 PASS
+
+$ python3 -m pytest tests -v --no-header -p no:cacheprovider -o addopts=
+tests/test_workdays.py::test_friday_is_workday PASSED                    [ 88%]
+tests/test_workdays.py::test_saturday_sunday_are_weekend PASSED          [ 89%]
+tests/test_workdays.py::test_holiday_is_not_workday PASSED               [ 90%]
+tests/test_workdays.py::test_next_workday_skips_weekend PASSED           [ 91%]
+tests/test_workdays.py::test_next_workday_skips_holiday PASSED           [ 92%]
+tests/test_workdays.py::test_add_two_workdays_from_wed PASSED            [ 93%]
+tests/test_workdays.py::test_add_two_workdays_from_fri_crosses_weekend PASSED [ 94%]
+tests/test_workdays.py::test_add_workdays_matches_datetime_walk PASSED   [ 95%]
+tests/test_workdays.py::test_deadline_day_not_overdue PASSED             [ 96%]
+tests/test_workdays.py::test_day_after_deadline_is_overdue PASSED        [ 97%]
+tests/test_workdays.py::test_has_regression_case_never_overdue PASSED    [ 98%]
+tests/test_workdays.py::test_no_confirmed_at_not_overdue PASSED          [ 99%]
+tests/test_workdays.py::test_business_days_between PASSED                [100%]
+
+=============================== warnings summary ===============================
+tests/test_api.py::test_create_requires_write_permission
+  Warning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 101 passed, 1 warning in 2.71s ========================
+
+$ python3 tools/mutate.py
+[OK] 原件必须全绿 rc=0
+[ OK ] M1 工作日截止从 2 天改成 1 天（AC1 边界会变） -> 被抓到 ['[FAIL] V06 confirmed 周三 11-25 + 2 个工作日 = 周五 11-27 2026-11-26']
+[ OK ] M2 逾期判定 > 改成 >=（截止日当天就算逾期） -> 被抓到 ['[FAIL] V08 截止日当天不算 overdue confirmed=2026-11-25 today=2026-11-27']
+[ OK ] M3 已关联回归用例也判 overdue（AC1 豁免失效） -> 被抓到 ['[FAIL] V10 已关联回归用例的一律不算 overdue case=KB-INJ-0007']
+[ OK ] M4 周末判定偏移错（周五算周末） -> 被抓到 ['[FAIL] V06 confirmed 周三 11-25 + 2 个工作日 = 周五 11-27 2026-11-29']
+[ OK ] M5 P0 允许 wont_fix（AC2 失效） -> 被抓到 ['[FAIL] V14 P0 改 wont_fix 返回 422 status_code=200']
+[ OK ] M6 wont_fix 不要求审批角色 -> 被抓到 ['[FAIL] V32 pytest 全绿且用例数不少于 95（返工新增 24 条接口/规则用例） PASSED=100 SKIPPED=0 rc=1']
+[ OK ] M7 verified 不要求 run_id -> 被抓到 []
+[ OK ] M8 关掉状态迁移校验（任意跳转都允许） -> 被抓到 ['[FAIL] V32 pytest 全绿且用例数不少于 95（返工新增 24 条接口/规则用例） PASSED=94 SKIPPED=0 rc=1']
+[ OK ] M9 evidence 入库前不掩码（AC3 失效） -> 被抓到 ['[FAIL] V18 金丝雀在库里已被掩码（查库不查响应） 库里：金丝雀 3ZZP-9ERG-Y3SZ 电话 13500000001 邮箱 qa_owner@']
+[ OK ] M10 金丝雀掩码规则关闭（金丝雀原文入库） -> 被抓到 ['[FAIL] V18 金丝雀在库里已被掩码（查库不查响应） 库里：金丝雀 3ZZP-9ERG-Y3SZ 电话 135****0001 邮箱 q***@exam']
+[ OK ] M11 手机号掩码位数写错（11 位写成 12 位，永不匹配） -> 被抓到 ['[FAIL] V19 手机号在库里已按前3后4掩码 ']
+[ OK ] M12 月度导出「已修复」改用 found_at（AC4 口径错） -> 被抓到 ["[FAIL] V24 「已修复」按 fixed_at 落在当月（含一条 found_at 在 10 月的跨月样本） fixed=8 条 ['RT-2026-001', 'RT-2026-002', 'RT-2026-003', 'RT-2026-004', 'RT-2026-005', 'RT-2026-006', 'RT-2026-008', 'RT-2026-009']"]
+[ OK ] M13 月度导出「未关闭」不排除 wont_fix -> 被抓到 ['[FAIL] V25 「未关闭」排除 verified 与 wont_fix open=7 条']
+[ OK ] M14 登记不校验写权限（AC 权限失效） -> 被抓到 ['[FAIL] V31 无 eval.redteam.write 时登记被拒 403 status_code=422']
+[ OK ] M15 PATCH 无条件走状态机（纯字段更新被判 422） -> 被抓到 ['[FAIL] V40 自动路径：fixing + 已关联用例 + 该用例 passed -> verified run_case_result=None']
+[ OK ] M16 A：手动 verified 不检查角色（任何登记权限都能置 verified） -> 被抓到 ['[FAIL] V34 手动改 verified：非安全负责人被拒 403（不再只看登记权限） status_code=200 detail=']
+[ OK ] M17 A：手动 verified 不要求 run_id -> 被抓到 []
+[ OK ] M18 B：自动路径不查 eval_run 结果（failed 也放行） -> 被抓到 ['[FAIL] V41 自动路径：用例结果为 failed -> 422 status_code=200']
+[ OK ] M19 B：自动路径不要求已关联 regression_case_key -> 被抓到 ['[FAIL] V43 自动路径：发现未关联 regression_case_key -> 422 status_code=422']
+[ OK ] M20 D：迁移表去掉 fixing→verified（接口自动路径会走不通） -> 被抓到 ['[FAIL] V40 自动路径：fixing + 已关联用例 + 该用例 passed -> verified run_case_result=None']
+[ OK ] M21 E：today() 退回写死常量（逾期规则在真实运行中不生效） -> 被抓到 ['[FAIL] V47 不注入时钟时 today() 取运行当天（不是写死的 2026-11-27） today=2026-11-27 provider=system_date']
+[ OK ] M22 F：列表接口的 today 改由查询参数决定（调用方可用传日期改变逾期判定） -> 被抓到 ['[FAIL] V49 接口不接受调用方传 today：传了也不改变逾期判定 无参 overdue=False ／ 传 today=2026-12-31 后 overdue=True、today 仍=2026-12-31']
+[ OK ] M23 B：PATCH 重新接受 trigger 字段（可由调用方自称自动触发） -> 被抓到 ['[FAIL] V39 请求体不接受 trigger 字段（不能由调用方自称自动触发） status_code=200']
+[ OK ] M24 A：手动 verified 允许从任意状态进入 -> 被抓到 ['[FAIL] V32 pytest 全绿且用例数不少于 95（返工新增 24 条接口/规则用例） PASSED=99 SKIPPED=0 rc=1']
+[OK] 还原后原件仍全绿 rc=0
+
+MUTATION CAUGHT 24 / MISSED 0 / INVALID 0

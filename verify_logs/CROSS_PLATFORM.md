@@ -1,46 +1,38 @@
-# CROSS_PLATFORM — 双平台实跑与产物一致性
+# 跨平台实跑对照（2026-12-04，返工 v2）
 
-本单的核心断言需要**真 PostgreSQL**，因此以 Ubuntu 侧真跑为准；
-Windows 侧无可用 PG 实例，如实记录为「未跑」而不是「通过」。
+两侧都是**从 GitHub 全新 clone 后、干净库**上跑的；数据库分别是本机内嵌 PostgreSQL 16.2（Windows）
+与系统 PostgreSQL 16.15（Ubuntu）。
 
-## 环境
-
-| 平台 | 版本 | 能否跑真库断言 |
+| 项 | Windows 11 + Py3.11.7 | Ubuntu 24.04 + Py3.12.3 |
 | --- | --- | --- |
-| Windows 11 | Python 3.11.7 / **无 PostgreSQL** | 否 —— 只跑纯逻辑测试（53 项） |
-| Ubuntu 24.04 | Python 3.12.3 / PostgreSQL 16.2 / psycopg2 2.9.13 / alembic 1.20.1 | 是 —— 全套 33 条断言 + 77 项 pytest + 15 处变异 |
+| PostgreSQL | 16.2（pgserver 内嵌，127.0.0.1:55434） | 16.15（系统，127.0.0.1:5432） |
+| `reset_schema()`（DROP SCHEMA + Alembic upgrade） | 成功，`alembic_version=0001` | 成功，`alembic_version=0001` |
+| 建出的表 | `alembic_version` / `redteam_finding` / `redteam_monthly_archive` | 同左，逐字一致 |
+| `tools/verify.py` | **53/53 PASS** | **53/53 PASS** |
+| `pytest tests` | **101 passed**（0 skipped） | **101 passed**（0 skipped） |
+| `tools/mutate.py` | **CAUGHT 24 / MISSED 0 / INVALID 0** | **CAUGHT 24 / MISSED 0 / INVALID 0** |
+| 日志文件 | `WINDOWS_20261204.log`（sha `a79dfbb7250be4ae`） | `UBUNTU_20261204.log`（sha `a6bad0f5b2aa18f1`） |
 
-## 两侧结果
+## 为什么两侧日志的 sha256 不同
 
-| 项 | Windows | Ubuntu |
-| --- | --- | --- |
-| `tests/test_workdays.py` | 19 passed | 19 passed |
-| `tests/test_rules.py` | 34 passed | 34 passed |
-| `tests/test_api.py`（需真库） | 未跑 | 24 passed |
-| `tools/verify.py` | 未跑（需真库） | **SUMMARY 33/33 PASS** |
-| `tools/mutate.py` | 未跑（需真库） | **CAUGHT 15 / MISSED 0 / INVALID 0** |
-| `python -m compileall` | 全通过 | 全通过 |
+日志里含运行时间戳、数据库连接串、以及本人机器的路径（`E:\...` vs `/home/a/...`），
+这些**本来就该不同**，不是缺陷。可比的是三项读数：verify 结论、pytest 计数、变异结果 —— 见上表，三项全同。
 
-## 数据库证据（Ubuntu）
+## 这一轮跨平台真正抓到的差异
 
-- `show server_version` → **16.2**（真 PostgreSQL，非 sqlite 模拟）
-- 建表方式 → `DROP SCHEMA public CASCADE` 之后 `alembic upgrade head`
-- `alembic_version` → **0001**
-- 查 `information_schema.tables` → `redteam_finding` / `redteam_monthly_archive` / `alembic_version`
-- `redteam_finding` 24 列，含统一约定的 org_id / site_id / created_at / created_by / updated_at / deleted_at
+本轮没有出现「本机全绿、Ubuntu 红」的情况，但上一轮（2026-11-27）踩过两处，记录在此避免复发：
 
-## 哪些不纳入 SHA256SUMS
+1. **`alembic.ini` 必须纯 ASCII**：Alembic 用系统 locale 读该文件，zh-CN Windows 是 GBK，
+   在里面写中文注释会让 `alembic upgrade` 在跑任何迁移前就 `UnicodeDecodeError`。
+2. **`newline="\n"` 必须显式写**：文本模式在 Windows 默认 CRLF、Linux 写 LF，
+   会让买家重跑生成器后 `sha256sum -c` 失败。本包所有写文件处都显式指定了 LF。
 
-- `verify_logs/` —— 实跑日志快照，随运行变化。
-- `data/overdue_snapshot.json` —— 定时任务产物（本包默认不写）。
+## 复跑方式
 
-## 本单踩到并修掉的三个环境问题
-
-1. **pgserver 的 handle 被回收后 PG 会停**：`get_server()` 返回的对象一旦被 GC，
-   服务就停止监听，后续连接报 `socket ... failed: No such file or directory`。
-   修法：用一个常驻 keeper 进程持有 handle。
-2. **`alembic.ini` 必须纯 ASCII**：Alembic 用系统 locale 读该文件（zh-CN Windows 是 GBK），
-   里面写中文注释会在跑任何迁移之前就 `UnicodeDecodeError`。
-3. **HTTP 头不能承载中文**：角色名原本写成「安全负责人」，放进 `X-Role` 后在
-   httpx 层直接 `UnicodeEncodeError: 'ascii' codec can't encode`。
-   改成 ASCII 角色码（`security_lead`），中文只作展示名。
+```bash
+export DATABASE_URL=postgresql+psycopg2://<user>:<pass>@127.0.0.1:5432/<db>
+python -c 'from pkg.db import reset_schema; reset_schema()'
+python tools/verify.py
+python -m pytest tests -v
+python tools/mutate.py        # 需要真 PG，24 处变异
+```
